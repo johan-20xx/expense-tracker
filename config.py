@@ -19,6 +19,13 @@ class Config:
     MYSQL_PASSWORD = os.environ.get("MYSQLPASSWORD", "your_local_password")
     MYSQL_DB = os.environ.get("MYSQLDATABASE", "expense_tracker")
     MYSQL_PORT = int(os.environ.get("MYSQLPORT") or 3306)
+    MYSQL_CONNECT_TIMEOUT = int(os.environ.get("MYSQL_CONNECT_TIMEOUT") or 10)
+
+    # Managed MySQL-compatible hosts (e.g. TiDB Cloud) require TLS. When a CA
+    # certificate path is supplied, pass it through to the MySQL driver.
+    MYSQL_CUSTOM_OPTIONS = {}
+    if os.environ.get("MYSQL_SSL_CA"):
+        MYSQL_CUSTOM_OPTIONS = {"ssl": {"ca": os.environ["MYSQL_SSL_CA"]}}
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

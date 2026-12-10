@@ -4,6 +4,16 @@ import os
 import secrets
 import sys
 
+# Use the pure-Python MySQL driver when it is installed. It speaks the same
+# API as MySQLdb, so the app works on hosts where native MySQL client headers
+# are unavailable. Locally, MySQLdb is used when PyMySQL is not installed.
+try:
+    import pymysql
+
+    pymysql.install_as_MySQLdb()
+except ImportError:
+    pass
+
 from flask import Flask, session
 from flask_wtf.csrf import CSRFError
 from werkzeug.middleware.proxy_fix import ProxyFix

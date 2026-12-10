@@ -2,6 +2,7 @@
 # Upper bounds keep future major-version API changes out of a Railway rebuild.
 Flask>=3.0,<3.2
 flask-mysqldb>=2.0,<3.0
+PyMySQL>=1.1,<2.0
 bcrypt>=4.0,<6.0
 gunicorn>=22.0,<24.0
 Flask-WTF>=1.2,<2.0

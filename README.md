@@ -99,6 +99,44 @@ python -m pytest -q
 CI (`.github/workflows/ci.yml`) runs the same command on Python 3.12 for every
 push and pull request.
 
+## Free hosting (Render + TiDB Cloud)
+
+Railway's trial has expired, so the same app can be hosted for **$0** using two
+free services. Neither asks for a credit card.
+
+### 1. Free MySQL-compatible database (TiDB Cloud Starter)
+
+1. Sign up at https://tidbcloud.com and create a **Starter** cluster with
+   **MySQL-compatible** compatibility mode.
+2. Set a root password and note the connection details shown by the **Connect**
+   button: host, port `4000`, user (looks like `xxxx.root`) and database name.
+3. Create the tables by running the contents of `schema.sql` in the cluster's
+   SQL editor (or with a MySQL client). Without this step the site will show
+   database errors.
+
+Free quota: 5 GiB storage and 50 million request units per month per instance.
+If you exceed it, new connections are refused until the next month.
+
+### 2. Free website (Render)
+
+1. Sign up at https://render.com and choose **New → Blueprint**.
+2. Connect your GitHub account and select `johan-20xx/expense-tracker`.
+   Render detects `render.yaml` and creates the web service automatically.
+3. In the new service, open **Environment** and fill in:
+   `MYSQLHOST`, `MYSQLUSER`, `MYSQLPASSWORD` and `MYSQLDATABASE` using the
+   TiDB details from step 1. `MYSQLPORT` is already `4000`, and `SECRET_KEY`
+   is generated for you by the Blueprint.
+4. Wait for the first deploy to finish, then open the `onrender.com` URL shown
+   at the top of the service page. That is your site.
+
+A free Render web service sleeps after 15 minutes without visitors, so the
+first visit after a quiet period takes about a minute to wake up. This is
+normal, not a failure.
+
+The app now uses the pure-Python `PyMySQL` driver when available, so Render
+does not need native MySQL libraries installed. It also reconnects
+automatically when the database closes an idle connection.
+
 ## Known limitations
 
 - **Rate limiting uses an in-memory store.** The default Flask-Limiter backend

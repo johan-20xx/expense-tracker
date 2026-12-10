@@ -12,7 +12,16 @@ from extensions import mysql
 
 
 def _connection():
-    return current_app.extensions.get("fake_db") or mysql.connection
+    connection = current_app.extensions.get("fake_db") or mysql.connection
+    # Serverless databases close idle connections; reconnect transparently so a
+    # quiet site does not fail on the first request after a long gap.
+    if connection is not None and hasattr(connection, "ping"):
+        try:
+            connection.ping(reconnect=True)
+        except Exception:
+            mysql.connect()
+            connection = current_app.extensions.get("fake_db") or mysql.connection
+    return connection
 
 
 def query(sql, params=()) -> list[tuple]:

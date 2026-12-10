@@ -1,0 +1,27 @@
+# Free hosting for ExpenseIQ on Render.
+# Point Render at this repo as a Blueprint; it will create the web service.
+# Fill the database values in the Render Dashboard after creating a free
+# MySQL-compatible database (for example TiDB Cloud Starter).
+services:
+  - type: web
+    name: expense-tracker
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn "app:create_app()" --bind 0.0.0.0:$PORT --workers 1
+    healthCheckPath: /login
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: MYSQLHOST
+        sync: false
+      - key: MYSQLUSER
+        sync: false
+      - key: MYSQLPASSWORD
+        sync: false
+      - key: MYSQLDATABASE
+        sync: false
+      - key: MYSQLPORT
+        value: "4000"
+      - key: MYSQL_SSL_CA
+        sync: false
