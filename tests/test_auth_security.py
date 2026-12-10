@@ -1,6 +1,8 @@
 """Route-level security tests for the auth blueprint."""
 
 import re
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 import bcrypt
 import pytest
@@ -74,6 +76,23 @@ def test_login_with_valid_hash_sets_session(client, fake_db):
         assert s["username"] == "u"
 
 
+def test_successful_login_sets_twelve_hour_session_cookie(client, fake_db):
+    fake_db.results = [(1, "u", "e", _digest("correct"), "₹", "light")]
+    r = client.post("/login", data={"email": "e", "password": "correct"})
+    assert r.status_code == 302
+
+    cookie = r.headers["Set-Cookie"]
+    # Flask emits either Max-Age or Expires (this version emits Expires) for a
+    # permanent session; both must express the configured 12-hour lifetime.
+    max_age = re.search(r"Max-Age=(\d+)", cookie)
+    if max_age:
+        assert abs(int(max_age.group(1)) - 12 * 60 * 60) < 60
+    expires = re.search(r"Expires=([^;]+)", cookie)
+    assert expires, cookie
+    delta = parsedate_to_datetime(expires.group(1)) - datetime.now(timezone.utc)
+    assert abs(delta.total_seconds() - 12 * 60 * 60) < 120
+
+
 def test_login_rejects_wrong_password(client, fake_db):
     fake_db.results = [(1, "u", "e", _digest("correct"), "₹", "light")]
     r = client.post("/login", data={"email": "e", "password": "wrong"})
@@ -124,12 +143,16 @@ def test_logout_is_post_only_and_clears_session(client):
 
 
 def test_login_is_rate_limited_by_ip_when_anonymous(client):
-    statuses = [
-        client.post("/login", data={"email": "e", "password": "wrong"}).status_code
+    responses = [
+        client.post("/login", data={"email": "e", "password": "wrong"})
         for _ in range(11)
     ]
+    statuses = [r.status_code for r in responses]
     assert all(status < 429 for status in statuses[:10])
     assert statuses[10] == 429
+    # A throttled login re-renders the login form with an error, not a bare 429.
+    assert b'action="/login"' in responses[10].data
+    assert b"Too many attempts" in responses[10].data
 
 
 def test_rate_limit_key_uses_session_user(client):
@@ -227,12 +250,15 @@ def test_login_and_register_rate_limit_only_applies_to_post(client):
         assert client.get("/register").status_code == 200
 
     for endpoint in ("/login", "/register"):
-        statuses = [
-            client.post(endpoint, data={"email": "e", "password": "wrong"}).status_code
+        responses = [
+            client.post(endpoint, data={"email": "e", "password": "wrong"})
             for _ in range(11)
         ]
+        statuses = [r.status_code for r in responses]
         assert all(status < 429 for status in statuses[:10])
         assert statuses[10] == 429
+        assert b"Too many attempts" in responses[10].data
+        assert f'action="{endpoint}"'.encode() in responses[10].data
 
 
 def test_profile_rejects_invalid_currency(client, fake_db):

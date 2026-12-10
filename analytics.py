@@ -29,14 +29,20 @@ def _money(value) -> Decimal:
 
 
 def summarize(
-    all_exp, income_total, budget, last_total, month, year, currency
+    all_exp, income_total, budget, last_total, month, year, currency,
+    trend_rows=None,
 ) -> dict:
-    """Build the unfiltered period summary used by every dashboard stat/chart.
+    """Build the unfiltered period summary used by the dashboard stats/charts.
 
     ``all_exp`` rows follow ``SELECT * FROM expenses`` order: the amount is at
     index 3, the category at index 4 and the ISO date at index 5.  Totals,
-    category breakdown and trend therefore come from *all* rows passed in,
-    never from a category-filtered subset.
+    category breakdown and insights come from *all* rows passed in, never
+    from a category-filtered subset.
+
+    The trend chart is a different series: it covers the last six months, not
+    just the requested period.  When ``trend_rows`` is supplied it is a list of
+    ``(month, year, total)`` triples from that separate query; without it the
+    trend falls back to the dates in ``all_exp`` for direct callers.
     """
     total = Decimal(0)
     cat_totals = {}
@@ -49,15 +55,24 @@ def summarize(
         category = row[4]
         cat_totals[category] = cat_totals.get(category, Decimal(0)) + amount
 
-        raw_date = "" if row[5] is None else str(row[5])[:10]
-        if _ISO_DATE_RE.fullmatch(raw_date):
+        if trend_rows is None:
+            raw_date = "" if row[5] is None else str(row[5])[:10]
+            if _ISO_DATE_RE.fullmatch(raw_date):
+                try:
+                    parsed = date.fromisoformat(raw_date)
+                except ValueError:
+                    pass
+                else:
+                    key = (parsed.year, parsed.month)
+                    trend_totals[key] = trend_totals.get(key, Decimal(0)) + amount
+
+    if trend_rows is not None:
+        for row in trend_rows:
             try:
-                parsed = date.fromisoformat(raw_date)
-            except ValueError:
-                pass
-            else:
-                key = (parsed.year, parsed.month)
-                trend_totals[key] = trend_totals.get(key, Decimal(0)) + amount
+                key = (int(row[1]), int(row[0]))  # query returns (month, year, total)
+            except (IndexError, TypeError, ValueError):
+                continue
+            trend_totals[key] = trend_totals.get(key, Decimal(0)) + _money(row[2])
 
     cat_labels = list(cat_totals)
     # Chart libraries (and Jinja's tojson filter) need plain numbers.

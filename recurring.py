@@ -70,9 +70,12 @@ _OCCURRENCES_PAGE_SQL = (
 
 _PAUSE_SQL = "UPDATE recurring_rules SET active=0 WHERE id=%s AND user_id=%s"
 
-# Skip: all three writes are scoped through the owning rule, so a guessed or
-# cross-user occurrence id cannot mutate anything.  The multi-table DELETE
-# avoids MySQL's "can't specify target table" error for a self-subquery.
+# One occurrence deletion is one transaction shared by /recurring/skip and by
+# the dashboard's Del button: tombstone the month, delete its expense, then
+# delete the occurrence row itself.  All three writes are scoped through the
+# owning rule, so a guessed or cross-user occurrence id cannot mutate anything.
+# The multi-table DELETE avoids MySQL's "can't specify target table" error for
+# a self-subquery.
 # The tombstone month is taken from the occurrence's own
 # ``o.occurrence_month`` (joined through its rule), so a crafted or
 # mismatched month/year form value can never tombstone the wrong month.
@@ -90,7 +93,7 @@ _SKIP_EXPENSE_DELETE_SQL = (
 )
 _SKIP_OCCURRENCE_DELETE_SQL = (
     "DELETE FROM recurring_occurrences WHERE id = %s "
-    "AND rule_id IN (SELECT id FROM recurring_rules WHERE user_id = %s)"
+    "AND rule_id IN (SELECT id FROM recurring_rules WHERE user_id=%s)"
 )
 
 _DELETE_RULE_OCCURRENCES_SQL = (
@@ -287,6 +290,18 @@ def delete_rule(id):
     return redirect("/recurring")
 
 
+def delete_occurrence(occurrence_id, user_id) -> None:
+    """Tombstone, expense delete and occurrence delete in one transaction.
+
+    Used by both ``/recurring/skip`` and the dashboard's ``/delete`` so a
+    deleted generated month can never be regenerated or left orphaned.
+    """
+    with transaction() as cur:
+        cur.execute(_SKIP_INSERT_SQL, (occurrence_id, user_id))
+        cur.execute(_SKIP_EXPENSE_DELETE_SQL, (occurrence_id, user_id))
+        cur.execute(_SKIP_OCCURRENCE_DELETE_SQL, (occurrence_id, user_id))
+
+
 @recurring_bp.route("/recurring/skip/<int:id>", methods=["POST"])
 @login_required
 def skip(id):
@@ -298,9 +313,5 @@ def skip(id):
         bounded_int(request.form.get("year"), 2000, 2100)
     except ValueError:
         abort(400)
-    uid = session["user_id"]
-    with transaction() as cur:
-        cur.execute(_SKIP_INSERT_SQL, (id, uid))
-        cur.execute(_SKIP_EXPENSE_DELETE_SQL, (id, uid))
-        cur.execute(_SKIP_OCCURRENCE_DELETE_SQL, (id, uid))
+    delete_occurrence(id, session["user_id"])
     return redirect("/recurring")

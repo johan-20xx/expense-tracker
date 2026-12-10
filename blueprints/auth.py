@@ -54,6 +54,18 @@ def _password_matches(raw, stored):
         return False
 
 
+@auth_bp.errorhandler(429)
+def too_many_requests(error):
+    """Re-render the throttled auth form with an error instead of a bare 429."""
+    template = "register.html" if request.path.endswith("/register") else "login.html"
+    return (
+        render_template(
+            template, error="Too many attempts. Please try again in a minute."
+        ),
+        429,
+    )
+
+
 @auth_bp.route("/register", methods=["GET", "POST"])
 @limiter.limit("10 per minute", key_func=_rate_limit_key, methods=["POST"])
 def register():
@@ -103,6 +115,9 @@ def login():
 
     # Never keep pre-login session state (or a fixation-prone session id).
     session.clear()
+    # A browser-session cookie alone would ignore PERMANENT_SESSION_LIFETIME;
+    # marking it permanent gives the cookie its enforced 12-hour expiry.
+    session.permanent = True
     session["user_id"] = user[0]
     session["username"] = user[1]
     session["tip"] = random.choice(TIPS)

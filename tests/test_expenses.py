@@ -4,6 +4,8 @@ import re
 from datetime import date
 from decimal import Decimal
 
+from flask import template_rendered
+
 # Brief-mandated tests (verbatim).
 
 
@@ -223,6 +225,69 @@ def test_expense_post_routes_reject_missing_csrf_token(app, client):
     assert client.post("/add", data={"title": "x"}).status_code == 400
     assert client.post("/edit/7", data={"title": "x"}).status_code == 400
     assert client.post("/delete/7").status_code == 400
+
+
+def test_dashboard_trend_uses_separate_six_month_query(app, client, fake_db, monkeypatch):
+    """The chart must span several months even when the period query has one.
+
+    A single-month period query is correct for stats and the table, but feeding
+    only those rows to ``summarize`` regresses the Monthly Trend to one bar.
+    """
+    _login(client)
+    march = [_expense(1, "20.00", "Travel", "2026-03-04", title="March only")]
+    trend = [(2, 2026, Decimal("5.00")), (3, 2026, Decimal("20.00"))]
+    _serve_by_sql(monkeypatch, fake_db, fetchall={
+        "GROUP BY YEAR(date), MONTH(date)": trend,
+        "AND MONTH(date)=%s AND YEAR(date)=%s": march,
+    })
+    captured = {}
+
+    def capture(sender, template, context, **extra):
+        if template.name == "dashboard.html":
+            captured.update(context)
+
+    with template_rendered.connected_to(capture, app):
+        r = client.get("/dashboard?month=3&year=2026")
+
+    assert r.status_code == 200
+    assert len(captured["trend_labels"]) > 1
+    assert captured["trend_labels"] == ["Feb'26", "Mar'26"]
+    assert captured["trend_values"] == [5.0, 20.0]
+    assert captured["total"] == Decimal("20.00")  # totals still use period rows only
+    assert any("GROUP BY YEAR(date), MONTH(date)" in sql for sql, _ in fake_db.calls)
+
+
+def test_deleting_generated_expense_removes_occurrence_and_records_skip(client, fake_db, monkeypatch):
+    """Deleting a generated expense through Del must not leave an orphan.
+
+    The tombstone, expense delete and occurrence delete belong to one scoped
+    transaction, shared with /recurring/skip so both paths stay identical.
+    """
+    _login(client, uid=7)
+    _serve_by_sql(monkeypatch, fake_db, fetchone={
+        "WHERE o.expense_id = %s AND r.user_id = %s": (9,),
+    })
+    occurrences = {9}
+    cursor_cls = type(fake_db.cursor())
+    original_execute = cursor_cls.execute
+
+    def tracking_execute(self, sql, params=()):
+        result = original_execute(self, sql, params)
+        if sql.startswith("DELETE FROM recurring_occurrences"):
+            occurrences.discard(params[0])
+        return result
+
+    monkeypatch.setattr(cursor_cls, "execute", tracking_execute)
+
+    r = client.post("/delete/7")
+    assert r.status_code == 302
+    assert occurrences == set()  # the occurrence row is gone, not dangling
+    skips = [c for c in fake_db.calls if "INSERT INTO occurrence_skips" in c[0]]
+    assert len(skips) == 1 and skips[0][1] == (9, 7)
+    expense_deletes = [c for c in fake_db.calls if c[0].startswith("DELETE e FROM expenses")]
+    assert len(expense_deletes) == 1 and expense_deletes[0][1] == (9, 7)
+    assert not [c for c in fake_db.calls if c[0].startswith("DELETE FROM expenses WHERE id=%s")]
+    assert fake_db.commit_count == 1
 
 
 def test_expense_post_forms_render_csrf_tokens(app, client, fake_db, monkeypatch):

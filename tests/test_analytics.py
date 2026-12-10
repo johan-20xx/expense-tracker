@@ -78,6 +78,15 @@ def test_summarize_builds_chronological_trend_from_row_dates():
     assert result["total"] == 65
 
 
+def test_summarize_trend_rows_are_used_for_chart_only():
+    rows = [(1, 1, "a", 10, "Food", "2026-03-01", "", "", "", 0)]
+    trend_rows = [(2, 2026, Decimal("5")), (3, 2026, Decimal("10"))]
+    result = summarize(rows, 0, None, 0, 3, 2026, "₹", trend_rows)
+    assert result["total"] == 10
+    assert result["trend_labels"] == ["Feb'26", "Mar'26"]
+    assert result["trend_values"] == [5.0, 10.0]
+
+
 def test_summarize_insights_cover_top_category_last_month_and_budget():
     rows = [(1, 1, "a", 100, "Food", "2026-03-01", "", "", "", 0),
             (2, 1, "b", 50, "Travel", "2026-03-02", "", "", "", 0)]

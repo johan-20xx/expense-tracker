@@ -1,10 +1,11 @@
 """Expense routes: dashboard aggregation, add/edit forms and safe deletion.
 
-The dashboard deliberately runs two queries when a category filter is active:
-one unfiltered period query feeds ``analytics.summarize`` (stats, charts and
-insights), and a separate category-filtered query feeds only the table.  This
-is load-bearing: ``summarize`` derives its numbers from the rows it is given,
-so handing it the filtered rows would silently change the reported totals.
+The dashboard deliberately runs separate queries for separate concerns: an
+unfiltered period query feeds ``analytics.summarize`` (stats and insights), a
+six-month grouped query feeds only the trend chart, and a category-filtered
+query feeds only the table.  This is load-bearing: ``summarize`` derives its
+numbers from the rows it is given, so handing it the filtered or trend rows
+would silently change the reported totals.
 """
 
 from datetime import date
@@ -17,6 +18,7 @@ from db import execute, query, query_one
 from recurring import (
     EXPENSE_INSERT_SQL,
     create_recurring_expense,
+    delete_occurrence,
     expense_insert_params,
     materialize,
 )
@@ -35,6 +37,18 @@ _MONTH_NAMES = (
 # queries can be told apart in tests (and reviewed at a glance).
 _PERIOD_SQL = (
     "SELECT * FROM expenses WHERE user_id=%s AND MONTH(date)=%s AND YEAR(date)=%s"
+)
+# The trend chart is a six-month series across all categories; it must never
+# be derived from the single-month period rows.
+_TREND_SQL = (
+    "SELECT MONTH(date), YEAR(date), SUM(amount) FROM expenses "
+    "WHERE user_id=%s GROUP BY YEAR(date), MONTH(date) "
+    "ORDER BY YEAR(date) DESC, MONTH(date) DESC LIMIT 6"
+)
+_OCCURRENCE_BY_EXPENSE_SQL = (
+    "SELECT o.id FROM recurring_occurrences o "
+    "JOIN recurring_rules r ON r.id = o.rule_id "
+    "WHERE o.expense_id = %s AND r.user_id = %s"
 )
 _FILTERED_SQL = _PERIOD_SQL + " AND category=%s ORDER BY date DESC"
 _INCOME_SQL = (
@@ -104,8 +118,10 @@ def dashboard():
     month, year = _period()
     cat_filter = clean_text(request.args.get("category"), max_len=255) or "all"
 
-    # Unfiltered period rows: the ONLY input to summarize().
+    # Unfiltered period rows: the ONLY input to summarize()'s stats/insights.
     period_rows = query(_PERIOD_SQL, (uid, month, year))
+    # Separate last-six-months series for the trend chart only (newest last).
+    trend_rows = list(reversed(query(_TREND_SQL, (uid,))))
     if cat_filter == "all":
         filtered_rows = sorted(period_rows, key=lambda row: str(row[5]), reverse=True)
     else:
@@ -126,7 +142,8 @@ def dashboard():
         filtered_rows, request.args.get("page", 1), current_app.config["PAGE_SIZE"]
     )
     summary = summarize(
-        period_rows, income_total, budget, last_total, month, year, _currency(uid)
+        period_rows, income_total, budget, last_total, month, year, _currency(uid),
+        trend_rows=trend_rows,
     )
 
     return render_template(
@@ -208,7 +225,13 @@ def edit(id):
 @expenses_bp.route("/delete/<int:id>", methods=["POST"])
 @login_required
 def delete(id):
-    execute(
-        "DELETE FROM expenses WHERE id=%s AND user_id=%s", (id, session["user_id"])
-    )
+    uid = session["user_id"]
+    # A generated occurrence needs its tombstone and occurrence row removed in
+    # the same transaction as the expense; the shared helper is the same one
+    # the /recurring/skip route uses, so both deletion paths cannot drift apart.
+    occurrence = query_one(_OCCURRENCE_BY_EXPENSE_SQL, (id, uid))
+    if occurrence:
+        delete_occurrence(int(occurrence[0]), uid)
+    else:
+        execute("DELETE FROM expenses WHERE id=%s AND user_id=%s", (id, uid))
     return redirect("/dashboard")
