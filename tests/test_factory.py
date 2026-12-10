@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+import pytest
+
 import db
 from app import create_app
 from config import Config
@@ -10,6 +12,9 @@ def test_create_app_uses_fake_db(app):
         assert db.query_one("SELECT 1") == (1,)
 
 
+@pytest.mark.filterwarnings(
+    "ignore:Using the in-memory storage for tracking rate limits:UserWarning"
+)
 def test_missing_secret_key_generates_key_and_warns(capsys):
     app = create_app(config_object=Config)
     assert len(app.config["SECRET_KEY"]) >= 32

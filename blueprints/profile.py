@@ -51,7 +51,9 @@ def profile():
                 username = clean_text(request.form.get("username"), max_len=255, required=True)
                 currency = clean_text(request.form.get("currency"), max_len=8, required=True)
                 theme = clean_text(request.form.get("theme"), max_len=16, required=True)
-                if currency not in _CURRENCIES or theme not in _THEMES:
+                if currency not in _CURRENCIES:
+                    msg = "Invalid currency"
+                elif theme not in _THEMES:
                     msg = "Invalid theme"
                 else:
                     execute(_UPDATE_USER_SQL, (username, currency, theme, uid))

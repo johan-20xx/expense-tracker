@@ -214,3 +214,38 @@ def test_no_such_page_returns_404(client):
     response = client.get("/no-such-page")
     assert response.status_code == 404
     assert not response.headers.get("Location")
+
+
+def test_login_and_register_rate_limit_only_applies_to_post(client):
+    """Reloading the auth forms must never consume or hit the rate limit.
+
+    Only credential *submissions* are throttled.  The two endpoints have
+    independent buckets, so each still permits 10 POSTs and blocks the 11th.
+    """
+    for _ in range(12):
+        assert client.get("/login").status_code == 200
+        assert client.get("/register").status_code == 200
+
+    for endpoint in ("/login", "/register"):
+        statuses = [
+            client.post(endpoint, data={"email": "e", "password": "wrong"}).status_code
+            for _ in range(11)
+        ]
+        assert all(status < 429 for status in statuses[:10])
+        assert statuses[10] == 429
+
+
+def test_profile_rejects_invalid_currency(client, fake_db):
+    with client.session_transaction() as s:
+        s["user_id"] = 1
+    fake_db.results = [
+        (1, "u", "e", _digest("p"), "₹", "light"),
+        ("₹", "light"),  # get_settings() on the rendered response
+    ]
+    r = client.post(
+        "/profile",
+        data={"action": "update", "username": "u", "currency": "BTC", "theme": "light"},
+    )
+    assert r.status_code == 200
+    assert b"Invalid currency" in r.data
+    assert not [sql for sql, _ in fake_db.calls if "UPDATE users" in sql]

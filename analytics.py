@@ -28,7 +28,9 @@ def _money(value) -> Decimal:
     return amount if amount.is_finite() else Decimal(0)
 
 
-def summarize(all_exp, income_total, budget, last_total, month, year, currency):
+def summarize(
+    all_exp, income_total, budget, last_total, month, year, currency
+) -> dict:
     """Build the unfiltered period summary used by every dashboard stat/chart.
 
     ``all_exp`` rows follow ``SELECT * FROM expenses`` order: the amount is at
@@ -111,7 +113,7 @@ def summarize(all_exp, income_total, budget, last_total, month, year, currency):
     }
 
 
-def paginate(rows, page, page_size):
+def paginate(rows, page, page_size) -> tuple[list, dict]:
     """Return one page of ``rows`` plus navigation metadata.
 
     Out-of-range/blank page numbers are clamped to ``1..pages`` so a bookmark

@@ -1,0 +1,9 @@
+# Pinned compatible ranges for Python 3.12 (the final runtime.txt was python-3.12.0).
+# Upper bounds keep future major-version API changes out of a Railway rebuild.
+Flask>=3.0,<3.2
+flask-mysqldb>=2.0,<3.0
+bcrypt>=4.0,<6.0
+gunicorn>=22.0,<24.0
+Flask-WTF>=1.2,<2.0
+Flask-Limiter>=3.6,<5.0
+pytest>=8.0,<10.0

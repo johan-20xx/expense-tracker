@@ -61,6 +61,9 @@ class TestConfig(Config):
     TESTING = True
     WTF_CSRF_ENABLED = False
     SESSION_COOKIE_SECURE = False
+    # Explicit in-memory storage keeps rate limiting identical while avoiding
+    # Flask-Limiter's "no storage specified" UserWarning in CI output.
+    RATELIMIT_STORAGE_URI = "memory://"
 
 
 @pytest.fixture

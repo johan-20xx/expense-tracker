@@ -31,10 +31,14 @@ TIPS = [
 ]
 
 
-def _rate_limit_key():
-    """Throttle by user id when logged in, otherwise by the real client IP."""
+def _rate_limit_key() -> str:
+    """Throttle by user id when logged in, otherwise by the real client IP.
+
+    Always return a string: the in-memory store accepts anything hashable, but
+    shared backends (Redis, Memcached) expect string keys.
+    """
     if "user_id" in session:
-        return session["user_id"]
+        return str(session["user_id"])
     return get_remote_address()
 
 
@@ -51,7 +55,7 @@ def _password_matches(raw, stored):
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])
-@limiter.limit("10 per minute", key_func=_rate_limit_key)
+@limiter.limit("10 per minute", key_func=_rate_limit_key, methods=["POST"])
 def register():
     if request.method == "GET":
         return render_template("register.html")
@@ -82,7 +86,7 @@ def register():
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
-@limiter.limit("10 per minute", key_func=_rate_limit_key)
+@limiter.limit("10 per minute", key_func=_rate_limit_key, methods=["POST"])
 def login():
     if request.method == "GET":
         return render_template("login.html")

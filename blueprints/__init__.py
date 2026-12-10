@@ -29,8 +29,8 @@ from .profile import profile_bp  # noqa: E402
 from recurring import recurring_bp  # noqa: E402
 
 # Exactly these paths redirect anonymous visitors to /login before their
-# owning blueprints are registered (Tasks 4-7).  Every other unknown URL must
-# keep returning a normal 404 — this is a path allowlist, not a catch-all.
+# owning blueprints are registered.  Every other unknown URL must keep
+# returning a normal 404 — this is a path allowlist, not a catch-all.
 PROTECTED_PATHS = frozenset(
     {"/dashboard", "/income", "/budget", "/goals", "/profile", "/export", "/recurring"}
 )
