@@ -211,3 +211,10 @@ def test_profile_rejects_invalid_theme(client, fake_db):
 
 def test_unknown_path_is_not_redirected(client):
     assert client.get("/definitely-not-a-route").status_code == 404
+
+
+def test_no_such_page_returns_404(client):
+    """The 404 handler is an exact-path allowlist, not a catch-all redirect."""
+    response = client.get("/no-such-page")
+    assert response.status_code == 404
+    assert not response.headers.get("Location")

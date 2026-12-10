@@ -21,9 +21,9 @@ def login_required(view):
 from .auth import auth_bp  # noqa: E402
 from .core import core_bp  # noqa: E402  (re-exported for existing imports)
 
-# Anonymous requests to these paths always land on /login, including before
-# their owning blueprints are registered (Tasks 4-7).  This avoids leaking
-# route existence and keeps a single, predictable login boundary.
+# Exactly these paths redirect anonymous visitors to /login before their
+# owning blueprints are registered (Tasks 4-7).  Every other unknown URL must
+# keep returning a normal 404 — this is a path allowlist, not a catch-all.
 PROTECTED_PATHS = frozenset(
     {"/dashboard", "/income", "/budget", "/goals", "/profile", "/export", "/recurring"}
 )
