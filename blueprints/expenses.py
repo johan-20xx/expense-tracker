@@ -146,6 +146,7 @@ def dashboard():
         tip=session.get("tip", ""),
         mnames=_MONTH_NAMES,
         table_total=_rows_total(filtered_rows),
+        period_count=len(period_rows),
         filtered_count=len(filtered_rows),
         page_info=page_info,
     )

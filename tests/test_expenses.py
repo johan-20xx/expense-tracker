@@ -100,6 +100,12 @@ def test_summary_uses_unfiltered_rows_and_table_uses_filtered_rows(client, fake_
     assert b"Travel hidden" not in r.data  # excluded only from the table
     assert b"100.00" in r.data             # table's own filtered total
     assert b"Showing 1 of 1 in Food" in r.data
+    # Two period rows but only one filtered row: the stat card follows the
+    # unfiltered period, the "Showing" line follows the filtered table.
+    transactions = re.search(
+        rb"Transactions</div>\s*<div class=\"stat-value\">(\d+)</div>", r.data
+    )
+    assert transactions and transactions.group(1) == b"2"
 
 
 def test_pagination_links_and_page_bounds(client, fake_db, monkeypatch):
