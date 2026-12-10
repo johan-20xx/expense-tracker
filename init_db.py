@@ -16,13 +16,16 @@ SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 def schema_statements() -> list[str]:
     """Return the individual SQL statements in ``schema.sql``."""
     source = SCHEMA_FILE.read_text(encoding="utf-8")
+    # Strip comment lines before splitting: a semicolon inside a comment would
+    # otherwise be mistaken for the end of a SQL statement.
+    body = "\n".join(
+        line for line in source.splitlines() if not line.lstrip().startswith("--")
+    )
     statements = []
-    for chunk in source.split(";"):
-        body = "\n".join(
-            line for line in chunk.splitlines() if not line.strip().startswith("--")
-        ).strip()
-        if body:
-            statements.append(body)
+    for chunk in body.split(";"):
+        statement = chunk.strip()
+        if statement:
+            statements.append(statement)
     return statements
 
 

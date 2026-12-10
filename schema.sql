@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS `recurring_occurrences` (
     `occurrence_month` DATE NOT NULL,
     `expense_id`       INT UNSIGNED,
     PRIMARY KEY (`id`),
-    -- materialize() is a check-then-insert on every page load; this key is the
+    -- materialize() is a check-then-insert on every page load, this key is the
     -- real guard against duplicate occurrences under concurrent requests.
     UNIQUE KEY `uq_occurrence_rule_month` (`rule_id`, `occurrence_month`),
     KEY `ix_occurrence_rule` (`rule_id`)

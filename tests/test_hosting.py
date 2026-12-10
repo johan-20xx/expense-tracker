@@ -44,3 +44,11 @@ def test_factory_can_create_tables_from_schema(fake_db):
     create_app(AutoInitConfig, fake_db=fake_db)
     created = [sql for sql, _ in fake_db.calls if "CREATE TABLE IF NOT EXISTS" in sql]
     assert len(created) >= 8
+
+
+def test_schema_split_ignores_semicolons_in_comments():
+    from init_db import schema_statements
+
+    statements = schema_statements()
+    assert len(statements) == 8
+    assert all(s.startswith("CREATE TABLE IF NOT EXISTS") for s in statements)
