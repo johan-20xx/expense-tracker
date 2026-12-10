@@ -20,6 +20,7 @@ def login_required(view):
 
 from .auth import auth_bp  # noqa: E402
 from .core import core_bp  # noqa: E402  (re-exported for existing imports)
+from .expenses import expenses_bp  # noqa: E402
 
 # Exactly these paths redirect anonymous visitors to /login before their
 # owning blueprints are registered (Tasks 4-7).  Every other unknown URL must
@@ -28,7 +29,7 @@ PROTECTED_PATHS = frozenset(
     {"/dashboard", "/income", "/budget", "/goals", "/profile", "/export", "/recurring"}
 )
 
-BLUEPRINTS = (core_bp, auth_bp)
+BLUEPRINTS = (core_bp, auth_bp, expenses_bp)
 
 
 def register_blueprints(app):
