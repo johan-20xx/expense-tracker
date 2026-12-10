@@ -26,6 +26,7 @@ from .export import export_bp  # noqa: E402
 from .goals import goals_bp  # noqa: E402
 from .income import income_bp  # noqa: E402
 from .profile import profile_bp  # noqa: E402
+from recurring import recurring_bp  # noqa: E402
 
 # Exactly these paths redirect anonymous visitors to /login before their
 # owning blueprints are registered (Tasks 4-7).  Every other unknown URL must
@@ -43,6 +44,7 @@ BLUEPRINTS = (
     goals_bp,
     profile_bp,
     export_bp,
+    recurring_bp,
 )
 
 

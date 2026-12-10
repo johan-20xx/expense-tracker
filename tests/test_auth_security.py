@@ -44,16 +44,12 @@ def test_csrf_token_required(app, client, fake_db):
 
 
 def test_auth_required_on_all_data_routes(client):
+    # R3: now that /recurring is registered, every data route must strictly
+    # bounce anonymous visitors to the login page (no 404 allowance).
     for path in ["/dashboard", "/income", "/budget", "/goals", "/profile", "/export", "/recurring"]:
         r = client.get(path)
-        # R3: /recurring is not registered until Task 7; every other path
-        # must already bounce anonymous visitors to the login page.
-        if path == "/recurring":
-            assert r.status_code in (302, 404)
-        else:
-            assert r.status_code == 302
-        if r.status_code == 302:
-            assert r.headers["Location"].endswith("/login")
+        assert r.status_code == 302
+        assert r.headers["Location"].endswith("/login")
 
 
 def test_login_regenerates_session(client, fake_db):

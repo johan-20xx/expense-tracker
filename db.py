@@ -4,6 +4,8 @@ An injected fake DB (``app.extensions["fake_db"]``) is used when present so
 route tests never need a real MySQL server.
 """
 
+from contextlib import contextmanager
+
 from flask import current_app
 
 from extensions import mysql
@@ -46,3 +48,25 @@ def execute(sql, params=()) -> int:
         cur.close()
     connection.commit()
     return result
+
+
+@contextmanager
+def transaction():
+    """Yield one cursor for a multi-statement write and commit it once.
+
+    ``execute()`` commits each statement immediately, which would leave a
+    half-created rule if a later statement failed.  This narrow helper is used
+    only by the recurring-feature writes: it commits once on success and rolls
+    the whole unit back on any failure (including a failed commit).
+    """
+    connection = _connection()
+    cur = connection.cursor()
+    try:
+        try:
+            yield cur
+            connection.commit()
+        except BaseException:
+            connection.rollback()
+            raise
+    finally:
+        cur.close()

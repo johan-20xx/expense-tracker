@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Recurring — ExpenseIQ{% endblock %}
+{% block body %}
+<nav>
+  <a class="nav-logo" href="/dashboard">💸 ExpenseIQ</a>
+  <div class="nav-links">
+    <a href="/dashboard">Dashboard</a><a href="/income">Income</a>
+    <a href="/budget">Budget</a><a href="/goals">Goals</a><a href="/profile">Profile</a>
+    <a href="/recurring" class="active recurring-link">🔄 Recurring</a>
+  </div>
+  <div class="nav-right">
+    <a href="/add" class="btn btn-primary btn-sm">+ Add Expense</a>
+    <form method="POST" action="/logout" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-sm" type="submit">Logout</button>
+    </form>
+  </div>
+</nav>
+<div class="main">
+  <a href="/dashboard" style="color:var(--muted);text-decoration:none;font-size:13px;">← Back</a>
+  <div class="page-title" style="margin-top:12px;">🔄 Recurring expenses</div>
+  <div class="page-sub">Monthly rules and the occurrences generated from them</div>
+
+  <div class="card">
+    <div class="card-title">Rules</div>
+    {% if rules %}
+      {% for rule in rules %}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);">
+        <div>
+          <strong>{{ rule.title }}</strong>
+          <div style="color:var(--muted);font-size:13px;">
+            {{ settings.currency }}{{ rule.amount }} · {{ rule.category }} · from {{ rule.start_date }}
+            <span class="tag {{ 'tag-green' if rule.active else 'tag-gray' }}">{{ 'Active' if rule.active else 'Paused' }}</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0;">
+          {% if rule.active %}
+          <form method="POST" action="/recurring/pause/{{ rule.id }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Pause</button>
+          </form>
+          {% endif %}
+          <form method="POST" action="/recurring/delete/{{ rule.id }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger btn-sm" type="submit">Delete rule</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">
+        <div class="empty-icon">🔄</div>
+        <p>No recurring rules yet. Tick “This is a recurring expense (monthly)” when adding an expense.</p>
+        <a href="/add" class="btn btn-primary btn-sm">+ Add Expense</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <div class="card-title">Generated occurrences</div>
+    {% if occurrences %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Month</th><th>Expense</th><th style="text-align:right;">Action</th></tr></thead>
+        <tbody>
+          {% for occ in occurrences %}
+          <tr>
+            <td><strong>{{ occ.label }}</strong></td>
+            <td>{{ occ.title }}</td>
+            <td style="text-align:right;">
+              <form method="POST" action="/recurring/skip/{{ occ.id }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="month" value="{{ occ.month }}">
+                <input type="hidden" name="year" value="{{ occ.year }}">
+                <button class="btn btn-danger btn-sm" type="submit">Skip this month</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin-top:10px;">
+      Skipping a month deletes that expense and records a tombstone so it is never generated again.
+    </p>
+    {% else %}
+      <div class="empty">
+        <div class="empty-icon">📅</div>
+        <p>No occurrences generated yet.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

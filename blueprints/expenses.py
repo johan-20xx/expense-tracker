@@ -14,7 +14,12 @@ from flask import Blueprint, current_app, redirect, render_template, request, se
 
 from analytics import paginate, summarize
 from db import execute, query, query_one
-from recurring import materialize
+from recurring import (
+    EXPENSE_INSERT_SQL,
+    create_recurring_expense,
+    expense_insert_params,
+    materialize,
+)
 from validators import bounded_int, clean_text, parse_amount, parse_date
 
 from . import login_required
@@ -164,15 +169,12 @@ def add():
     except ValueError as exc:
         return render_template("add.html", error=str(exc))
 
-    execute(
-        "INSERT INTO expenses (user_id,title,amount,category,date,notes,location,who_paid,is_recurring) "
-        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-        (
-            session["user_id"], fields["title"], fields["amount"], fields["category"],
-            fields["date"], fields["notes"], fields["location"], fields["who_paid"],
-            fields["is_recurring"],
-        ),
-    )
+    if fields["is_recurring"]:
+        # One transaction: expense, rule and its first occurrence all succeed
+        # together or none of them do.
+        create_recurring_expense(session["user_id"], fields)
+    else:
+        execute(EXPENSE_INSERT_SQL, expense_insert_params(session["user_id"], fields))
     return redirect("/dashboard")
 
 
