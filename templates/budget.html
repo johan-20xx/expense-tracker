@@ -18,9 +18,12 @@
   <div class="page-title">Monthly Budget</div>
   <div class="page-sub">Set spending limits for each month</div>
 
+  {% if error %}<div class="alert alert-red fade-up">{{ error }}</div>{% endif %}
+
   <div class="card fade-up" style="margin-bottom:20px;">
     <div class="card-title">Set Budget</div>
     <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="grid-3">
         <div class="form-group">
           <label>Month</label>

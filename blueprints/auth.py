@@ -1,7 +1,7 @@
-"""Authentication, session and (transitional) profile routes.
+"""Authentication and session routes only.
 
-R1: ``/profile`` lives here only until Task 6 moves it to
-``blueprints/profile.py``.
+R1: ``/profile`` is owned by ``blueprints/profile.py``; login, registration
+and logout remain here.
 """
 
 import random
@@ -15,13 +15,9 @@ from db import execute, query_one
 from extensions import limiter
 from validators import clean_text
 
-from . import login_required
-
 auth_bp = Blueprint("auth", __name__)
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-_CURRENCIES = ("₹", "$", "€", "£")
-_THEMES = ("light", "dark")
 
 TIPS = [
     "Save before you spend — pay yourself first!",
@@ -113,50 +109,3 @@ def login():
 def logout():
     session.clear()
     return redirect("/login")
-
-
-@auth_bp.route("/profile", methods=["GET", "POST"])
-@login_required
-def profile():
-    uid = session["user_id"]
-    msg = None
-
-    if request.method == "POST":
-        action = request.form.get("action")
-        try:
-            if action == "update":
-                username = clean_text(request.form.get("username"), max_len=255, required=True)
-                currency = clean_text(request.form.get("currency"), max_len=8, required=True)
-                theme = clean_text(request.form.get("theme"), max_len=16, required=True)
-                if currency not in _CURRENCIES or theme not in _THEMES:
-                    msg = "Invalid theme"
-                else:
-                    execute(
-                        "UPDATE users SET username=%s,currency=%s,theme=%s WHERE id=%s",
-                        (username, currency, theme, uid),
-                    )
-                    session["username"] = username
-                    msg = "✅ Profile updated!"
-            elif action == "password":
-                old = clean_text(request.form.get("old_password"), max_len=128, required=True)
-                new = clean_text(request.form.get("new_password"), max_len=128, required=True)
-                if len(new) < 8:
-                    msg = "Password must be at least 8 characters long."
-                else:
-                    row = query_one("SELECT password FROM users WHERE id=%s", (uid,))
-                    if row and _password_matches(old, row[0]):
-                        execute(
-                            "UPDATE users SET password=%s WHERE id=%s",
-                            (_hash_password(new), uid),
-                        )
-                        msg = "✅ Password changed!"
-                    else:
-                        msg = "❌ Old password is incorrect."
-        except ValueError as exc:
-            msg = str(exc)
-
-    user = query_one("SELECT * FROM users WHERE id=%s", (uid,))
-    if user is None:
-        session.clear()
-        return redirect("/login")
-    return render_template("profile.html", user=user, msg=msg)
