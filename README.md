@@ -110,9 +110,8 @@ free services. Neither asks for a credit card.
    **MySQL-compatible** compatibility mode.
 2. Set a root password and note the connection details shown by the **Connect**
    button: host, port `4000`, user (looks like `xxxx.root`) and database name.
-3. Create the tables by running the contents of `schema.sql` in the cluster's
-   SQL editor (or with a MySQL client). Without this step the site will show
-   database errors.
+3. You do **not** need to create the tables yourself. The Blueprint sets
+   `AUTO_INIT_DB=true`, so the app applies `schema.sql` on its first start.
 
 Free quota: 5 GiB storage and 50 million request units per month per instance.
 If you exceed it, new connections are refused until the next month.

@@ -25,3 +25,5 @@ services:
         value: "4000"
       - key: MYSQL_SSL_CA
         sync: false
+      - key: AUTO_INIT_DB
+        value: "true"

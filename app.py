@@ -58,6 +58,12 @@ def create_app(config_object=Config, fake_db=None) -> Flask:
     if fake_db is not None:
         app.extensions["fake_db"] = fake_db
 
+    if app.config.get("AUTO_INIT_DB"):
+        from init_db import ensure_schema
+
+        with app.app_context():
+            ensure_schema()
+
     @app.context_processor
     def inject_settings():
         return dict(settings=get_settings())

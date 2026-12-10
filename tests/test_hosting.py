@@ -31,3 +31,16 @@ def test_ssl_ca_is_forwarded_to_the_mysql_driver(monkeypatch):
     assert namespace["Config"].MYSQL_CUSTOM_OPTIONS == {
         "ssl": {"ca": "/etc/ssl/cert.pem"}
     }
+
+
+def test_factory_can_create_tables_from_schema(fake_db):
+    from app import create_app
+    from config import Config
+
+    class AutoInitConfig(Config):
+        AUTO_INIT_DB = True
+        RATELIMIT_STORAGE_URI = "memory://"
+
+    create_app(AutoInitConfig, fake_db=fake_db)
+    created = [sql for sql, _ in fake_db.calls if "CREATE TABLE IF NOT EXISTS" in sql]
+    assert len(created) >= 8

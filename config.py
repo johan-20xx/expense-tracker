@@ -34,3 +34,4 @@ class Config:
 
     WTF_CSRF_ENABLED = True
     PAGE_SIZE = 20
+    AUTO_INIT_DB = _env_flag("AUTO_INIT_DB")
