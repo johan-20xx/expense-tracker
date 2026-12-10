@@ -2,11 +2,11 @@
 {% block title %}Edit Expense — ExpenseIQ{% endblock %}
 {% block body %}
 <nav>
-  <a class="nav-logo" href="/dashboard">💸 ExpenseIQ</a>
+  <a class="nav-logo" href="/dashboard">ExpenseIQ</a>
   <div class="nav-links">
     <a href="/dashboard">Dashboard</a><a href="/income">Income</a>
     <a href="/budget">Budget</a><a href="/goals">Goals</a><a href="/profile">Profile</a>
-    <a href="/recurring" class="recurring-link">🔄 Recurring</a>
+    <a href="/recurring" class="recurring-link">Recurring</a>
   </div>
   <div class="nav-right">
     <form method="POST" action="/logout" style="margin:0;">
@@ -68,7 +68,7 @@
       </div>
       <div class="form-group checkbox-group">
         <input type="checkbox" name="is_recurring" id="recurring" {% if expense[9] %}checked{% endif %}>
-        <label for="recurring" style="text-transform:none;font-size:14px;font-weight:500;color:var(--text);">🔄 Recurring expense</label>
+        <label for="recurring" style="text-transform:none;font-size:14px;font-weight:500;color:var(--text);">Recurring expense</label>
       </div>
       <button class="btn btn-primary" style="width:100%;padding:13px;font-size:15px;">Update Expense →</button>
     </form>

@@ -2,11 +2,11 @@
 {% block title %}Goals — ExpenseIQ{% endblock %}
 {% block body %}
 <nav>
-  <a class="nav-logo" href="/dashboard">💸 ExpenseIQ</a>
+  <a class="nav-logo" href="/dashboard">ExpenseIQ</a>
   <div class="nav-links">
     <a href="/dashboard">Dashboard</a><a href="/income">Income</a>
     <a href="/budget">Budget</a><a href="/goals" class="active">Goals</a><a href="/profile">Profile</a>
-    <a href="/recurring" class="recurring-link">🔄 Recurring</a>
+    <a href="/recurring" class="recurring-link">Recurring</a>
   </div>
   <div class="nav-right">
     <form method="POST" action="/logout" style="margin:0;">
@@ -66,7 +66,7 @@
         </div>
       </div>
       <div class="progress-bar" style="height:10px;">
-        <div class="progress-fill" style="width:{{ pct }}%;{% if pct >= 100 %}background:#16a34a{% elif pct >= 60 %}background:#22d3ee{% else %}background:#f59e0b{% endif %}"></div>
+        <div class="progress-fill" style="width:{{ pct }}%;{% if pct >= 100 %}background:var(--teal){% elif pct >= 60 %}background:#3b8e7d{% else %}background:var(--amber){% endif %}"></div>
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:6px;">{{ "%.0f"|format(pct) }}% complete</div>
       <div style="display:flex;gap:8px;margin-top:14px;">

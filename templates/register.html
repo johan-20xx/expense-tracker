@@ -1,36 +1,42 @@
 {% extends 'base.html' %}
 {% block title %}Register — ExpenseIQ{% endblock %}
-{% block body %}
+{% block head %}
 <style>
-  body { display: flex; align-items: center; justify-content: center; min-height: 100vh;
-    background: linear-gradient(135deg, #f0fdf4 0%, #f4f7f5 50%, #ecfdf5 100%); }
-  .auth-card { background: #fff; border: 1px solid var(--border); border-radius: 20px;
-    padding: 48px 40px; width: 100%; max-width: 420px; box-shadow: 0 8px 40px rgba(0,0,0,0.08); }
-  .brand { font-size: 30px; font-weight: 800; color: var(--accent); letter-spacing: -1px; margin-bottom: 4px; }
-  .brand-sub { color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+  .auth-shell { min-height: 100vh; display: grid; place-items: center; padding: 32px 20px; }
+  .auth-card { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 36px; }
+  .auth-mark { width: 30px; height: 30px; background: var(--teal); border-radius: 6px; box-shadow: inset 0 -7px 0 rgba(255,255,255,.22); margin-bottom: 24px; }
+  .auth-card h1 { font-size: 25px; letter-spacing: -0.035em; font-weight: 700; }
+  .brand-sub { color: var(--muted); font-size: 14px; margin: 5px 0 28px; }
+  .auth-card .btn-primary { width: 100%; padding: 12px; font-size: 14px; margin-top: 6px; }
+  .auth-foot { text-align: center; margin-top: 22px; font-size: 13px; color: var(--muted); }
+  .auth-foot a { color: var(--teal); font-weight: 600; text-decoration: none; }
+  .auth-foot a:hover { text-decoration: underline; }
 </style>
-<div class="auth-card fade-up">
-  <div class="brand">💸 ExpenseIQ</div>
-  <p class="brand-sub">Create your free account.</p>
-  {% if error %}<div class="alert alert-red">{{ error }}</div>{% endif %}
-  <form method="POST" action="/register">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="form-group">
-      <label>Username</label>
-      <input type="text" name="username" placeholder="Your name" required>
-    </div>
-    <div class="form-group">
-      <label>Email</label>
-      <input type="email" name="email" placeholder="you@email.com" required>
-    </div>
-    <div class="form-group">
-      <label>Password</label>
-      <input type="password" name="password" placeholder="Choose a strong password" required>
-    </div>
-    <button class="btn btn-primary" style="width:100%;padding:13px;font-size:15px;" type="submit">Create Account →</button>
-  </form>
-  <p style="text-align:center;margin-top:20px;font-size:14px;color:var(--muted)">
-    Already have an account? <a href="/login" style="color:var(--accent);font-weight:600;">Sign in</a>
-  </p>
+{% endblock %}
+{% block body %}
+<div class="auth-shell fade-up">
+  <div class="auth-card">
+    <div class="auth-mark"></div>
+    <h1>Start tracking</h1>
+    <p class="brand-sub">A clear view of your spending in a few minutes.</p>
+    {% if error %}<div class="alert alert-red">{{ error }}</div>{% endif %}
+    <form method="POST" action="/register">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="reg-name">Your name</label>
+        <input id="reg-name" type="text" name="username" placeholder="Your name" required autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label for="reg-email">Email</label>
+        <input id="reg-email" type="email" name="email" placeholder="you@email.com" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="reg-password">Password</label>
+        <input id="reg-password" type="password" name="password" placeholder="At least 8 characters" required autocomplete="new-password">
+      </div>
+      <button class="btn btn-primary" type="submit">Create account</button>
+    </form>
+    <p class="auth-foot">Already have an account? <a href="/login">Sign in</a></p>
+  </div>
 </div>
 {% endblock %}
