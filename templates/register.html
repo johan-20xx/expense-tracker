@@ -14,6 +14,7 @@
   <p class="brand-sub">Create your free account.</p>
   {% if error %}<div class="alert alert-red">{{ error }}</div>{% endif %}
   <form method="POST" action="/register">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="form-group">
       <label>Username</label>
       <input type="text" name="username" placeholder="Your name" required>

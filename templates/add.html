@@ -6,15 +6,23 @@
   <div class="nav-links">
     <a href="/dashboard">Dashboard</a><a href="/income">Income</a>
     <a href="/budget">Budget</a><a href="/goals">Goals</a><a href="/profile">Profile</a>
+    <a href="/recurring" class="recurring-link">🔄 Recurring</a>
   </div>
-  <div class="nav-right"><a href="/logout" class="btn btn-ghost btn-sm">Logout</a></div>
+  <div class="nav-right">
+    <form method="POST" action="/logout" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-sm" type="submit">Logout</button>
+    </form>
+  </div>
 </nav>
 <div class="main" style="max-width:600px;">
   <a href="/dashboard" style="color:var(--muted);text-decoration:none;font-size:13px;">← Back</a>
   <div class="page-title" style="margin-top:12px;">Add Expense</div>
   <div class="page-sub">Record a new expense</div>
   <div class="card fade-up">
+    {% if error %}<div class="alert alert-red">{{ error }}</div>{% endif %}
     <form method="POST" action="/add">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="grid-2">
         <div class="form-group">
           <label>Title</label>

@@ -16,6 +16,7 @@
   <p class="brand-sub">Smart expense tracking for real life.</p>
   {% if error %}<div class="alert alert-red">{{ error }}</div>{% endif %}
   <form method="POST" action="/login">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="form-group">
       <label>Email</label>
       <input type="email" name="email" placeholder="you@email.com" required>

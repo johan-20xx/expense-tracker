@@ -6,16 +6,25 @@
   <div class="nav-links">
     <a href="/dashboard">Dashboard</a><a href="/income">Income</a>
     <a href="/budget">Budget</a><a href="/goals" class="active">Goals</a><a href="/profile">Profile</a>
+    <a href="/recurring" class="recurring-link">🔄 Recurring</a>
   </div>
-  <div class="nav-right"><a href="/logout" class="btn btn-ghost btn-sm">Logout</a></div>
+  <div class="nav-right">
+    <form method="POST" action="/logout" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-sm" type="submit">Logout</button>
+    </form>
+  </div>
 </nav>
 <div class="main" style="max-width:700px;">
   <div class="page-title">Savings Goals 🎯</div>
   <div class="page-sub">Set targets and track your progress</div>
 
+  {% if error %}<div class="alert alert-red fade-up">{{ error }}</div>{% endif %}
+
   <div class="card fade-up" style="margin-bottom:24px;">
     <div class="card-title">New Goal</div>
     <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="add">
       <div class="grid-2">
         <div class="form-group">
@@ -62,12 +71,14 @@
       <div style="font-size:12px;color:var(--muted);margin-top:6px;">{{ "%.0f"|format(pct) }}% complete</div>
       <div style="display:flex;gap:8px;margin-top:14px;">
         <form method="POST" style="display:flex;gap:8px;flex:1;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="action" value="update">
           <input type="hidden" name="goal_id" value="{{ g[0] }}">
           <input type="number" step="0.01" name="saved" value="{{ g[4] }}" style="flex:1;padding:8px 12px;font-size:13px;">
           <button class="btn btn-primary btn-sm" type="submit">Update</button>
         </form>
         <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="action" value="delete">
           <input type="hidden" name="goal_id" value="{{ g[0] }}">
           <button class="btn btn-danger btn-sm" type="submit" onclick="return confirm('Delete goal?')">Del</button>
