@@ -33,6 +33,27 @@ def test_add_recurring_creates_rule_and_first_occurrence(client, fake_db):
     assert any("recurring_occurrences" in sql for sql, _ in fake_db.calls)
 
 
+def test_nav_link_present_in_all_nav_bearing_templates():
+    import pathlib
+
+    root = pathlib.Path(__file__).resolve().parent.parent
+    names = [
+        "templates/add.html",
+        "templates/budget.html",
+        "templates/dashboard.html",
+        "templates/edit.html",
+        "templates/goals.html",
+        "templates/income.html",
+        "templates/income_edit.html",
+        "templates/profile.html",
+        "templates/recurring.html",
+    ]
+    for name in names:
+        text = (root / name).read_text(encoding="utf-8")
+        assert '<a href="/recurring"' in text, name
+        assert "recurring-link" in text, name
+
+
 # --- Helpers ----------------------------------------------------------------
 
 
@@ -131,13 +152,28 @@ def test_skip_deletes_expense_and_occurrence_scoped_to_user(client, fake_db):
     skips = [c for c in fake_db.calls if "INSERT INTO occurrence_skips" in c[0]]
     assert len(skips) == 1
     assert "r.user_id = %s" in skips[0][0]
-    assert skips[0][1] == ("2026-03-01", 9, 7)
+    # The tombstone month comes from the occurrence's own occurrence_month
+    # (selected by the INSERT ... SELECT), not from the form fields.
+    assert "o.occurrence_month" in skips[0][0]
+    assert skips[0][1] == (9, 7)
 
     expense_deletes = [c for c in fake_db.calls if c[0].startswith("DELETE e FROM expenses")]
     assert len(expense_deletes) == 1 and expense_deletes[0][1] == (9, 7)
     occurrence_deletes = [c for c in fake_db.calls if c[0].startswith("DELETE FROM recurring_occurrences")]
     assert len(occurrence_deletes) == 1 and occurrence_deletes[0][1] == (9, 7)
     assert fake_db.commit_count == 1
+
+
+def test_skip_tombstone_month_comes_from_occurrence_not_form(client, fake_db):
+    _login(client, uid=7)
+    # Mismatched (but valid) client month/year: the tombstone must still use
+    # the occurrence's own occurrence_month.
+    r = client.post("/recurring/skip/9", data={"month": 5, "year": 2020})
+    assert r.status_code == 302
+    skips = [c for c in fake_db.calls if "INSERT INTO occurrence_skips" in c[0]]
+    assert len(skips) == 1
+    assert "o.occurrence_month" in skips[0][0]
+    assert skips[0][1] == (9, 7)
 
 
 def test_skip_rejects_invalid_month_or_year_without_writes(client, fake_db):

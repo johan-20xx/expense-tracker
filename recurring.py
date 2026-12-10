@@ -73,9 +73,12 @@ _PAUSE_SQL = "UPDATE recurring_rules SET active=0 WHERE id=%s AND user_id=%s"
 # Skip: all three writes are scoped through the owning rule, so a guessed or
 # cross-user occurrence id cannot mutate anything.  The multi-table DELETE
 # avoids MySQL's "can't specify target table" error for a self-subquery.
+# The tombstone month is taken from the occurrence's own
+# ``o.occurrence_month`` (joined through its rule), so a crafted or
+# mismatched month/year form value can never tombstone the wrong month.
 _SKIP_INSERT_SQL = (
     "INSERT INTO occurrence_skips (rule_id, month) "
-    "SELECT r.id, %s FROM recurring_occurrences o "
+    "SELECT r.id, o.occurrence_month FROM recurring_occurrences o "
     "JOIN recurring_rules r ON r.id = o.rule_id "
     "WHERE o.id = %s AND r.user_id = %s"
 )
@@ -288,15 +291,16 @@ def delete_rule(id):
 @login_required
 def skip(id):
     """Tombstone one occurrence month, then delete its expense and tracker row."""
+    # month/year are still validated (the form contract), but the tombstone
+    # month is taken from the occurrence's own ``occurrence_month``.
     try:
-        month = bounded_int(request.form.get("month"), 1, 12)
-        year = bounded_int(request.form.get("year"), 2000, 2100)
+        bounded_int(request.form.get("month"), 1, 12)
+        bounded_int(request.form.get("year"), 2000, 2100)
     except ValueError:
         abort(400)
     uid = session["user_id"]
-    skipped_month = date(year, month, 1).isoformat()
     with transaction() as cur:
-        cur.execute(_SKIP_INSERT_SQL, (skipped_month, id, uid))
+        cur.execute(_SKIP_INSERT_SQL, (id, uid))
         cur.execute(_SKIP_EXPENSE_DELETE_SQL, (id, uid))
         cur.execute(_SKIP_OCCURRENCE_DELETE_SQL, (id, uid))
     return redirect("/recurring")
