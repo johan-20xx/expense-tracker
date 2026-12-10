@@ -1,18 +1,42 @@
-"""Blueprint registration. Later tasks add their blueprints to BLUEPRINTS."""
+"""Blueprint registration and the shared login guard."""
 
-from flask import Blueprint, redirect
+from functools import wraps
 
-core_bp = Blueprint("core", __name__)
+from flask import redirect, request, session
+
+# Defined before importing auth_bp: blueprints/auth.py imports login_required
+# from this package, so the name must exist while the package initializes.
+def login_required(view):
+    """Redirect anonymous visitors to /login before running ``view``."""
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if "user_id" not in session:
+            return redirect("/login")
+        return view(*args, **kwargs)
+
+    return wrapped
 
 
-@core_bp.route("/")
-def index():
-    return redirect("/login")
+from .auth import auth_bp  # noqa: E402
+from .core import core_bp  # noqa: E402  (re-exported for existing imports)
 
+# Anonymous requests to these paths always land on /login, including before
+# their owning blueprints are registered (Tasks 4-7).  This avoids leaking
+# route existence and keeps a single, predictable login boundary.
+PROTECTED_PATHS = frozenset(
+    {"/dashboard", "/income", "/budget", "/goals", "/profile", "/export", "/recurring"}
+)
 
-BLUEPRINTS = (core_bp,)
+BLUEPRINTS = (core_bp, auth_bp)
 
 
 def register_blueprints(app):
     for blueprint in BLUEPRINTS:
         app.register_blueprint(blueprint)
+
+    @app.errorhandler(404)
+    def redirect_anonymous_to_login(error):
+        if "user_id" not in session and request.path in PROTECTED_PATHS:
+            return redirect("/login")
+        return "Not Found", 404

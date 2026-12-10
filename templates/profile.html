@@ -7,7 +7,12 @@
     <a href="/dashboard">Dashboard</a><a href="/income">Income</a>
     <a href="/budget">Budget</a><a href="/goals">Goals</a><a href="/profile" class="active">Profile</a>
   </div>
-  <div class="nav-right"><a href="/logout" class="btn btn-ghost btn-sm">Logout</a></div>
+  <div class="nav-right">
+    <form method="POST" action="/logout" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-sm" type="submit">Logout</button>
+    </form>
+  </div>
 </nav>
 <div class="main" style="max-width:600px;">
   <div class="page-title">Profile Settings</div>
@@ -18,6 +23,7 @@
   <div class="card fade-up" style="margin-bottom:20px;">
     <div class="card-title">Account Info</div>
     <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="update">
       <div class="form-group">
         <label>Username</label>
@@ -52,6 +58,7 @@
   <div class="card fade-up-2">
     <div class="card-title">Change Password</div>
     <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="password">
       <div class="form-group">
         <label>Current Password</label>

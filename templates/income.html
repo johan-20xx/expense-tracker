@@ -7,7 +7,12 @@
     <a href="/dashboard">Dashboard</a><a href="/income" class="active">Income</a>
     <a href="/budget">Budget</a><a href="/goals">Goals</a><a href="/profile">Profile</a>
   </div>
-  <div class="nav-right"><a href="/logout" class="btn btn-ghost btn-sm">Logout</a></div>
+  <div class="nav-right">
+    <form method="POST" action="/logout" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-sm" type="submit">Logout</button>
+    </form>
+  </div>
 </nav>
 <div class="main" style="max-width:700px;">
   <div class="page-title">Income Tracker</div>
