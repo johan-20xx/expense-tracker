@@ -16,7 +16,7 @@
   </div>
 </nav>
 <div class="main" style="max-width:700px;">
-  <div class="page-title">Savings Goals 🎯</div>
+  <div class="page-title">Savings Goals</div>
   <div class="page-sub">Set targets and track your progress</div>
 
   {% if error %}<div class="alert alert-red fade-up">{{ error }}</div>{% endif %}
@@ -88,7 +88,7 @@
     {% endfor %}
   </div>
   {% else %}
-  <div class="empty card fade-up"><div class="empty-icon">🎯</div><p>No goals yet. Set one above!</p></div>
+  <div class="empty card fade-up"><div class="empty-icon">—</div><p>No goals yet. Set one above!</p></div>
   {% endif %}
 </div>
 {% endblock %}

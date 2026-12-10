@@ -102,18 +102,18 @@ def summarize(
     insights = []
     if cat_totals and total > 0:
         share = cat_totals[most_spent] / total * 100
-        insights.append(f"You spent {share:.0f}% on {most_spent} this month 🏷️")
+        insights.append(f"You spent {share:.0f}% on {most_spent} this month")
     if last:
         diff = total - last
         if diff > 0:
-            insights.append(f"You spent {symbol}{abs(diff):.0f} more than last month 📈")
+            insights.append(f"You spent {symbol}{abs(diff):.0f} more than last month")
         elif diff < 0:
-            insights.append(f"Great! You spent {symbol}{abs(diff):.0f} less than last month 📉")
+            insights.append(f"Great! You spent {symbol}{abs(diff):.0f} less than last month")
     if limit and total > limit:
-        insights.append(f"⚠️ You've exceeded your {month_name} budget!")
+        insights.append(f"You've exceeded your {month_name} budget")
     elif limit and total >= limit * Decimal("0.8"):
         usage = total / limit * 100
-        insights.append(f"⚡ You've used {usage:.0f}% of your {month_name} budget.")
+        insights.append(f"You've used {usage:.0f}% of your {month_name} budget")
 
     return {
         "total": total,
